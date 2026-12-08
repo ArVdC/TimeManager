@@ -2,34 +2,20 @@
 
 ## Spigot plugin for time management and display
 
-
-### WHAT'S NEW IN 2.1.2
-- **The 2.1.1 jar failed to enable** with `NoClassDefFoundError: org/bstats/bukkit/Metrics`: the plugin's own classes still pointed at the un-relocated bStats package. 2.1.2 is the same code with that fixed. No other changes.
-
-### WHAT'S NEW IN 2.1.1
-- **`/tm set playerTime` no longer floods the console.** Setting a player time printed the same conversion warning in a loop.
-- **`/tm reload all` reloads all three files again.** 'all' matched the config block and returned, so lang.yml and cmds.yml were never re-read - including for a bare `/tm reload`, which is dispatched as 'all'.
-- **Sign settings apply on `/tm reload config`.** `signs.enabled` and `signs.refreshRate` needed a full server restart; the refresh task is now restarted with the config, like the action bar.
-- **`/tm animation` is now `/tm set sleepAnimation [on|off|toggle|instant] [all|world]`**, and the tick conversion debug line no longer spams the console.
-
-### WHAT'S NEW IN 2.1.0
-- **One jar for every Minecraft version**. The same build runs on Paper 1.9.4 through 26.x. Item icons and APIs that change between versions resolve at runtime based on what the server actually exposes.
-- **GUI works on every supported version**. The click dispatcher no longer relies on PersistentDataContainer, so the admin menu opens and reacts to clicks back to 1.9.4. Slot-to-action mappings live in memory and the inventory is identified by a marker holder.
-- **Seasons engine on legacy versions**. The seasons system and its admin panel were previously locked behind modern API checks. Both paths now use reflection and fall back gracefully.
-- **`/time` accepts daypart names directly**. `/time day`, `/time night`, `/time noon`, `/time midnight`, `/time dawn`, `/time dusk`, `/time morning`, `/time sunset` all route to the TM time setter and respect speed/sync settings. The vanilla `/time set <daypart>` form still works.
-- **Refreshing signs work across every version**. The refresh loop uses the legacy `Sign#setLine` API directly with a reflection fallback to `Sign$Side` for modern Paper, so the same code path runs from 1.8 through 26.x without `NoClassDefFoundError` on either end.
-- **Sign first line shows the localised TM prefix** (e.g. `&e&l[Time]`) read from `lang.yml` instead of the raw `[tm]` marker. Players still type the marker to register a sign; it's just hidden from the rendered output.
-- **Sleep animation is gated to MC 1.9+**. Pre-1.9 the `Particle` and `Sound` enums the animation depends on do not exist, so the entire animation block is skipped on legacy versions. The GUI hides the animation toggle on pre-1.9 to match.
-- **Toggles in the GUI no longer look stuck on OFF**. They were reading from the wrong config file (debug from config.yml, multiLang from lang.yml, useCmds from cmds.yml).
-- **`%tm_serverday%` now reports real wall-clock days** since TimeManager was first enabled on the server. The previous code divided two values that were both reduced modulo 1 day, so the result oscillated between 0 and 71 instead of growing monotonically.
-- **Five season placeholders register with PlaceholderAPI** and appear in `/tm placeholders`: `%tm_season%`, `%tm_season_preset%`, `%tm_season_dayofyear%`, `%tm_season_daylight%`, `%tm_season_hemisphere%`. Previously they were resolved only via the in-message `{tm_X}` form.
-- **Refreshing signs no longer freeze on their first rendered value**. The `SignChangeEvent` listener that read the template ran after the placeholder resolver, so it captured the resolved string and stored that as the template. Moving the listener to `LOWEST` priority lets it capture the raw `{tm_X}` text before any resolution.
-- **Date math no longer crashes on older Java runtimes**. The previous code called `TimeUnit.convert(Duration)`, which is a Java 11 only overload, and `Duration.between` on `LocalDate` which throws on plain dates.
-- **Glow effect on selected buttons falls back to the legacy DURABILITY enchantment** on pre-1.13 servers, where UNBREAKING does not exist.
-- **Update checker no longer crashes on older Gson bundles**. `JsonParser.parseString` was added in Gson 2.8.6, and older Paper builds ship an older Gson.
-- **GUI navigation between pages no longer clears the slot map mid-swap**. The fresh page keeps its click mappings instead of going inert.
-- **Pocket watch button is hidden on servers older than 1.13**, where the right-click handler cannot recognise the item.
-
+### WHAT'S NEW IN 2.1.3
+- **Minecraft 26.4 support.** The plugin reads the 26.4 version number correctly. One jar still runs on every version from 1.7.10 to 26.4.
+- **`/tm set time ... all` and `/tm set elapsedDays ... all` no longer stop on the Nether.** On 26.x the Nether has no world clock, so it is skipped with a message and the other worlds are still set. Worlds without a clock are also no longer asked to change time on every refresh, so debug mode stays quiet.
+- **`/tm unlock` restores the world.** The speed, sleep and night skip settings the world had before `/tm lock` come back. Before, an unlocked world stayed frozen with sleep turned off.
+- **Bed messages are back.** The normal Minecraft message shows again when a bed is refused (daytime, monsters nearby, too far away). When TimeManager refuses a bed itself (frozen time, sleep turned off, synchronized world, no permission), it tells the player why.
+- **The night skip animation can no longer leave a world spinning.** A second bed entry during the animation used to keep the world at the animation speed.
+- **`/tm reload` only resyncs worlds that follow the server clock** (sync, realtime, frozen), so a reload no longer jumps the time of a normal world or undoes a skipped night.
+- **The admin menu blocks dragging items**, not only clicks.
+- **Tab completion for every command**: `season` (presets and year lengths), `gui`, `lock`, `unlock`, `hud` and `nowitem`. `/tm set playerTime` and `/tm set playerOffset` suggest players.
+- **`/tm help season` and `/tm help gui`** now have help text.
+- **Older servers:**
+  - 1.13 and 1.14: the pocket watch works.
+  - 1.12 and older: `/tm nowitem` explains that it needs 1.13.
+  - 1.7: the admin menu opens, sleeping and the night skip animation no longer throw errors, and titles and action bars show in the chat.
 
 ### TIME MANAGEMENT FUNCTIONALITIES
 Define a start time and a speed modifier per world. Set a suitable refresh rate for the performance of your server.
@@ -121,7 +107,7 @@ TimeManager can display its placeholders through [PlaceholderAPI](https://www.sp
 
 **/tm lock \<world> \[time]** Lock a world's time at a given tick (or the current tick if omitted). Accepts a daypart, `HH:mm`, a raw tick or `realtime`.
 
-**/tm unlock \<world>** Remove a world's lock and resume normal time progression.
+**/tm unlock \<world>** Remove a world's lock and resume normal time progression. The speed, sleep and night skip settings the world had before the lock are restored.
 
 **/tm now \[msg|title|actionbar] \[player|all|world]** Send the '/now' (chat, title or action bar) message to a specific player, all players in a specific world, or all online players.
 
@@ -272,18 +258,20 @@ Stores the refreshing `[tm]` signs the plugin manages. Each entry holds the worl
 
 ### COMPATIBILITY
 
-| Minecraft version | Plugin loads | Commands | In-game GUI | Seasons engine | Sleep animation |
-|-------------------|--------------|----------|-------------|----------------|-----------------|
-| 1.9.4 to 26.x     | Yes          | Yes      | Yes         | Yes            | Yes             |
-| 1.8.x             | Yes          | Yes      | Yes         | Yes            | No (gated to 1.9+) |
-| 1.7.10            | Yes          | Yes      | Yes          | Untested       | No              |
-| 1.6.4 and older   | No           | -        | -           | -              | -               |
+| Minecraft version | Plugin loads | Commands | In-game GUI | Seasons engine | Sleep animation | Pocket watch |
+|-------------------|--------------|----------|-------------|----------------|-----------------|--------------|
+| 1.13 to 26.4      | Yes          | Yes      | Yes         | Yes            | Yes             | Yes          |
+| 1.9.4 to 1.12.2   | Yes          | Yes      | Yes         | Yes            | Yes             | No           |
+| 1.8.x             | Yes          | Yes      | Yes         | Yes            | No              | No           |
+| 1.7.10            | Yes          | Yes      | Yes         | Untested       | No              | No           |
+| 1.6.4 and older   | No           | -        | -           | -              | -               | -            |
 
-**Officially supported:** 1.8.8 through 26.x with all features.
-**Limited support:** 1.7.10 loads and accepts commands, but the in-game GUI is unavailable.
+**Supported:** 1.7.10 through 26.4 with a single jar (Java 8 bytecode).
+**On 1.7.10:** titles and action bars don't exist, so `/now title` and `/now actionbar` show in the chat instead.
 **Not supported:** 1.6.4 and earlier (the bundled BungeeCord Chat library is missing from CraftBukkit and from Spigot builds before 1.7).
 
-**Tested on:** Paper 1.9.4 build 775, Spigot 1.7.10 (build b1657), Spigot 1.8, Paper 1.16.5, Paper 1.21.4, Paper 26.2 build 34.
+**Tested with 2.1.3:** Paper 1.7.10 (1.7.2 and 1.7.10 clients), 1.9.4, 1.12.2, 1.13.2, 1.16.5, 1.20.6, 1.21.11, 26.3 and 26.4, and Purpur 1.21.11.
+**Tested with earlier releases:** Spigot 1.7.10 (build b1657) and Spigot 1.8.
 
 ### API
 Although the plugin is not intended to be an API, it is possible to use the different placeholders by importing the PlaceholdersHandler class in your Java code :
