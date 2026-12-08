@@ -18,6 +18,11 @@ import net.vdcraft.arvdc.timemanager.mainclass.NowItemHandler;
 public class TmNowItem extends MainTM {
 
 	public static void cmdNowItem(CommandSender sender, String targetName) {
+		// The pocket watch is a CLOCK item, which only exists under that name since 1.13 (the listener is off before that too)
+		if (serverMcVersion < reqMcVForGamerules) {
+			sender.sendMessage(ChatColor.RED + "The Pocket Watch needs Minecraft 1.13 or newer.");
+			return;
+		}
 		Player target = null;
 		if (targetName == null || targetName.isEmpty()) {
 			if (sender instanceof Player) target = (Player) sender;

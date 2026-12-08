@@ -102,10 +102,16 @@ public class MsgHandler extends MainTM {
 	 */
 	@SuppressWarnings("deprecation")
 	public static void playerTitleMsg(Player p, String title, String subtitle, int fadeIn, int stay, int fadeOut) {
-		if (MainTM.serverMcVersion >= 11.0) {
-			p.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
-		} else {
-			p.sendTitle(title, subtitle);
+		try {
+			if (MainTM.serverMcVersion >= 11.0) {
+				p.sendTitle(title, subtitle, fadeIn, stay, fadeOut);
+			} else {
+				p.sendTitle(title, subtitle);
+			}
+		} catch (NoSuchMethodError e) {
+			// 1.7 has no titles at all: say it in the chat instead (an empty title only clears one, so skip that)
+			String t = (title == null ? "" : title.trim()) + " " + (subtitle == null ? "" : subtitle.trim());
+			if (!t.trim().isEmpty()) p.sendMessage(t.trim());
 		}
 	}
 	
@@ -113,7 +119,7 @@ public class MsgHandler extends MainTM {
 	 * Player action bar msg
 	 */
 	public static void playerActionbarMsg(Player p, String msg) {
-		HiddenClassHandler.playerActionbarMsg(p, msg);
+		if (!HiddenClassHandler.sendActionbar(p, msg)) p.sendMessage(msg); // no action bar before 1.8: use the chat
 	}
 
 };

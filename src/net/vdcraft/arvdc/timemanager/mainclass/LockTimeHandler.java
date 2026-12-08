@@ -34,17 +34,20 @@ public class LockTimeHandler extends MainTM {
 	 * speed/start combination and persist the derived values. Called once
 	 * per world during {@link CfgFileHandler#loadConfig(String)}.
 	 */
-	public static void applyLockTime(String world) {
-		String key = CF_WORLDSLIST + "." + world + "." + CF_LOCKTIME;
-		if (!MainTM.getInstance().getConfig().contains(key)) return;
-
-		String raw = MainTM.getInstance().getConfig().getString(key);
-		if (raw == null || raw.isEmpty()
+	/** True when the world has a real lock-time (an empty, false, off or none value means unlocked). */
+	public static boolean isLocked(String world) {
+		String raw = MainTM.getInstance().getConfig().getString(CF_WORLDSLIST + "." + world + "." + CF_LOCKTIME);
+		return !(raw == null || raw.isEmpty()
 				|| raw.equalsIgnoreCase(ARG_FALSE)
 				|| raw.equalsIgnoreCase("off")
-				|| raw.equalsIgnoreCase("none")) {
-			return;
-		}
+				|| raw.equalsIgnoreCase("none"));
+	}
+
+	public static void applyLockTime(String world) {
+		String key = CF_WORLDSLIST + "." + world + "." + CF_LOCKTIME;
+		if (!isLocked(world)) return;
+
+		String raw = MainTM.getInstance().getConfig().getString(key);
 
 		String base = CF_WORLDSLIST + "." + world + ".";
 
@@ -80,12 +83,46 @@ public class LockTimeHandler extends MainTM {
 	}
 
 	/**
-	 * Remove lock-time on a world. Does NOT restore previous speeds — caller
-	 * (e.g. /tm unlock) decides what defaults to write back, since we don't
-	 * keep a snapshot.
+	 * Remove lock-time on a world. The settings the lock overwrote come back
+	 * through {@link #restoreAfterUnlock(String)}.
 	 */
 	public static void clearLockTime(String world) {
 		MainTM.getInstance().getConfig().set(
 				CF_WORLDSLIST + "." + world + "." + CF_LOCKTIME, null);
+	}
+
+	/** Where a world's own settings are kept while it is locked. */
+	private static final String LOCK_BACKUP = "lock-backup";
+	/** What a lock overwrites (or forces through the restrain checks): the speeds, sleep and night skip. */
+	private static final String[] LOCK_BACKUP_KEYS = { CF_D_SPEED, CF_N_SPEED, CF_SLEEP, CF_NIGHTSKIP_MODE, CF_FIRSTSTARTTIME };
+
+	/**
+	 * Saves the world's speeds, sleep and night skip settings when it gets locked, so
+	 * /tm unlock can put them back. Locking a world that is already locked keeps the
+	 * first backup, which holds the settings from before any lock.
+	 */
+	public static void backupBeforeLock(String world) {
+		org.bukkit.configuration.file.FileConfiguration c = MainTM.getInstance().getConfig();
+		String base = CF_WORLDSLIST + "." + world + ".";
+		if (isLocked(world) || c.contains(base + LOCK_BACKUP)) return;
+		for (String k : LOCK_BACKUP_KEYS) {
+			if (c.contains(base + k)) c.set(base + LOCK_BACKUP + "." + k, c.get(base + k));
+		}
+	}
+
+	/**
+	 * Puts back what {@link #backupBeforeLock(String)} saved and drops the backup.
+	 * Returns false when there was none (a world locked by hand in config.yml, or
+	 * by a version older than 2.1.6).
+	 */
+	public static boolean restoreAfterUnlock(String world) {
+		org.bukkit.configuration.file.FileConfiguration c = MainTM.getInstance().getConfig();
+		String base = CF_WORLDSLIST + "." + world + ".";
+		if (!c.isConfigurationSection(base + LOCK_BACKUP)) return false;
+		for (String k : LOCK_BACKUP_KEYS) {
+			if (c.contains(base + LOCK_BACKUP + "." + k)) c.set(base + k, c.get(base + LOCK_BACKUP + "." + k));
+		}
+		c.set(base + LOCK_BACKUP, null);
+		return true;
 	}
 }

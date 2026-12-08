@@ -73,13 +73,17 @@ public class TmHelp extends MainTM {
 	private static String lockHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_LOCK
 			+ " <world> [time|here|realtime] " + ChatColor.GRAY + "Freezes a world at the given time (noon, dawn, dusk, midnight, day, night, raw tick, HH:mm, 'here' for the world's current tick, or 'realtime' for UTC sync).";
 	private static String unlockHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_UNLOCK
-			+ " <world> " + ChatColor.GRAY + "Removes the lock-time on the world. Admin must restore daySpeed/nightSpeed manually if normal time flow is desired.";
+			+ " <world> " + ChatColor.GRAY + "Removes the lock-time on the world and puts back the speed, sleep and night skip settings it had before the lock.";
 	private static String placeholdersHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_PLACEHOLDERS
 			+ " " + ChatColor.GRAY + "Lists every placeholder the plugin exposes (PAPI form %tm_X% and in-message {tm_X} form).";
 	private static String hudHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_HUD
 			+ " [on|off|toggle] " + ChatColor.GRAY + "Toggle the per-player ActionBar HUD. Requires hud.actionbar.enabled: true in config for the broadcaster to run globally.";
 	private static String nowItemHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_NOWITEM
 			+ " [player] " + ChatColor.GRAY + "Gives a custom CLOCK 'Pocket Watch' item that runs the /now action on right-click.";
+	private static String seasonHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_SEASON
+			+ " [status|enable|disable|preset <NAME>|year <days>|apply|list] " + ChatColor.GRAY + "Seasons engine: day and night lengths follow the time of year. 'preset' picks the climate, 'year' sets the year length in MC days, 'apply' applies the current season right away and 'list' shows the presets.";
+	private static String guiHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_GUI
+			+ " " + ChatColor.GRAY + "Opens the in-game admin menu (also /" + CMD_TM + " menu, admin, panel or settings).";
 	private static String setSleepAnimationHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_SET_SLEEPANIMATION
 			+ " [on|off|toggle|instant] [all|world] " + ChatColor.GRAY + "Shortcut for nightSkipMode = animation/default on a world. Controls the sleep particle show.";
 	// Except this line, used when 'set' is used without additional argument
@@ -235,6 +239,12 @@ public class TmHelp extends MainTM {
 				break;
 			case CMD_NOWITEM :
 				specificCmdMsg = nowItemHelpMsg;
+				break;
+			case CMD_SEASON :
+				specificCmdMsg = seasonHelpMsg;
+				break;
+			case CMD_GUI :
+				specificCmdMsg = guiHelpMsg;
 				break;
 			// Maybe someone could forget the 'set' part, so think of its place
 			case CMD_SET_DATE :

@@ -47,6 +47,7 @@ public class TmLock extends MainTM {
 		}
 
 		// #3. Write lock-time + apply the derived values
+		LockTimeHandler.backupBeforeLock(world);
 		LockTimeHandler.setLockTime(world, resolvedValue);
 
 		// #4. Re-validate / clamp the derived values like the config loader does

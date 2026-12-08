@@ -27,13 +27,13 @@ public class CreateSentenceCommand implements TabCompleter {
 
 	// List of admin sub-commands
 	List<String> tmCmdArgsList() {
-		if (MainTM.serverMcVersion >= MainTM.reqMcVForUpdate) return Arrays.asList(MainTM.CMD_CHECKCONFIG, MainTM.CMD_CHECKSQL, MainTM.CMD_CHECKTIME, MainTM.CMD_CHECKUPDATE, MainTM.CMD_HELP, MainTM.CMD_TMNOW, MainTM.CMD_RELOAD, MainTM.CMD_RESYNC, MainTM.CMD_SET, MainTM.CMD_LOCK, MainTM.CMD_UNLOCK, MainTM.CMD_PLACEHOLDERS, MainTM.CMD_HUD, MainTM.CMD_NOWITEM);
-		else return Arrays.asList(MainTM.CMD_CHECKCONFIG, MainTM.CMD_CHECKSQL, MainTM.CMD_CHECKTIME, MainTM.CMD_HELP, MainTM.CMD_TMNOW, MainTM.CMD_RELOAD, MainTM.CMD_RESYNC, MainTM.CMD_SET, MainTM.CMD_LOCK, MainTM.CMD_UNLOCK, MainTM.CMD_PLACEHOLDERS, MainTM.CMD_HUD, MainTM.CMD_NOWITEM);
+		if (MainTM.serverMcVersion >= MainTM.reqMcVForUpdate) return Arrays.asList(MainTM.CMD_CHECKCONFIG, MainTM.CMD_CHECKSQL, MainTM.CMD_CHECKTIME, MainTM.CMD_CHECKUPDATE, MainTM.CMD_HELP, MainTM.CMD_TMNOW, MainTM.CMD_RELOAD, MainTM.CMD_RESYNC, MainTM.CMD_SET, MainTM.CMD_LOCK, MainTM.CMD_UNLOCK, MainTM.CMD_PLACEHOLDERS, MainTM.CMD_HUD, MainTM.CMD_NOWITEM, MainTM.CMD_SEASON, MainTM.CMD_GUI);
+		else return Arrays.asList(MainTM.CMD_CHECKCONFIG, MainTM.CMD_CHECKSQL, MainTM.CMD_CHECKTIME, MainTM.CMD_HELP, MainTM.CMD_TMNOW, MainTM.CMD_RELOAD, MainTM.CMD_RESYNC, MainTM.CMD_SET, MainTM.CMD_LOCK, MainTM.CMD_UNLOCK, MainTM.CMD_PLACEHOLDERS, MainTM.CMD_HUD, MainTM.CMD_NOWITEM, MainTM.CMD_SEASON, MainTM.CMD_GUI);
 	}
 	// List of admin sub-commands having a 'help'
 	List<String> tmHelpArgsList() {
-		if (MainTM.serverMcVersion >= MainTM.reqMcVForUpdate) return Arrays.asList(MainTM.CMD_CHECKCONFIG, MainTM.CMD_CHECKSQL, MainTM.CMD_CHECKTIME, MainTM.CMD_CHECKUPDATE, MainTM.CMD_TMNOW, MainTM.CMD_RELOAD, MainTM.CMD_RESYNC, MainTM.CMD_SET);
-		else return Arrays.asList(MainTM.CMD_CHECKCONFIG, MainTM.CMD_CHECKSQL, MainTM.CMD_CHECKTIME, MainTM.CMD_TMNOW, MainTM.CMD_RELOAD, MainTM.CMD_RESYNC, MainTM.CMD_SET);
+		if (MainTM.serverMcVersion >= MainTM.reqMcVForUpdate) return Arrays.asList(MainTM.CMD_CHECKCONFIG, MainTM.CMD_CHECKSQL, MainTM.CMD_CHECKTIME, MainTM.CMD_CHECKUPDATE, MainTM.CMD_TMNOW, MainTM.CMD_RELOAD, MainTM.CMD_RESYNC, MainTM.CMD_SET, MainTM.CMD_LOCK, MainTM.CMD_UNLOCK, MainTM.CMD_PLACEHOLDERS, MainTM.CMD_HUD, MainTM.CMD_NOWITEM, MainTM.CMD_SEASON, MainTM.CMD_GUI);
+		else return Arrays.asList(MainTM.CMD_CHECKCONFIG, MainTM.CMD_CHECKSQL, MainTM.CMD_CHECKTIME, MainTM.CMD_TMNOW, MainTM.CMD_RELOAD, MainTM.CMD_RESYNC, MainTM.CMD_SET, MainTM.CMD_LOCK, MainTM.CMD_UNLOCK, MainTM.CMD_PLACEHOLDERS, MainTM.CMD_HUD, MainTM.CMD_NOWITEM, MainTM.CMD_SEASON, MainTM.CMD_GUI);
 	}
 	// List of online players
 	List<String> onlinePlayersList() {
@@ -63,7 +63,7 @@ public class CreateSentenceCommand implements TabCompleter {
 	List<String> tmReloadArgsList = Arrays.asList(MainTM.ARG_ALL, MainTM.ARG_CONFIG, MainTM.ARG_LANG, MainTM.ARG_CMDS);
 	// Arguments list for '/tm set'
 	List<String> tmSetArgsList() {
-		List<String> SetArgs = Arrays.asList(MainTM.CMD_SET_DATE, MainTM.CMD_SET_DEBUG, MainTM.CMD_SET_DEFLANG, MainTM.CMD_SET_DURATION, MainTM.CMD_SET_D_DURATION, MainTM.CMD_SET_N_DURATION, MainTM.CMD_SET_E_DAYS,  MainTM.CMD_SET_FIRSTSTARTTIME, MainTM.CMD_SET_INITIALTICK, MainTM.CMD_SET_MULTILANG, MainTM.CMD_SET_REFRESHRATE, MainTM.CMD_SET_PLAYEROFFSET, MainTM.CMD_SET_PLAYERTIME, MainTM.CMD_SET_SLEEP, MainTM.CMD_SET_SLEEPANIMATION, MainTM.CMD_SET_SPEED, MainTM.CMD_SET_D_SPEED, MainTM.CMD_SET_N_SPEED, MainTM.CMD_SET_START, MainTM.CMD_SET_SYNC, MainTM.CMD_SET_TIME, MainTM.CMD_SET_UPDATE, MainTM.CMD_SET_USECMDS);
+		List<String> SetArgs = new ArrayList<>(Arrays.asList(MainTM.CMD_SET_DATE, MainTM.CMD_SET_DEBUG, MainTM.CMD_SET_DEFLANG, MainTM.CMD_SET_DURATION, MainTM.CMD_SET_D_DURATION, MainTM.CMD_SET_N_DURATION, MainTM.CMD_SET_E_DAYS,  MainTM.CMD_SET_FIRSTSTARTTIME, MainTM.CMD_SET_INITIALTICK, MainTM.CMD_SET_MULTILANG, MainTM.CMD_SET_REFRESHRATE, MainTM.CMD_SET_PLAYEROFFSET, MainTM.CMD_SET_PLAYERTIME, MainTM.CMD_SET_SLEEP, MainTM.CMD_SET_SLEEPANIMATION, MainTM.CMD_SET_SPEED, MainTM.CMD_SET_D_SPEED, MainTM.CMD_SET_N_SPEED, MainTM.CMD_SET_START, MainTM.CMD_SET_SYNC, MainTM.CMD_SET_TIME, MainTM.CMD_SET_UPDATE, MainTM.CMD_SET_USECMDS));
 		if (MainTM.serverMcVersion < MainTM.reqMcVForUpdate) SetArgs.remove(MainTM.CMD_SET_UPDATE);
 		return SetArgs;
 	}
@@ -125,6 +125,31 @@ public class CreateSentenceCommand implements TabCompleter {
 		nowTargetArgs.addAll(onlinePlayersList());
 		nowTargetArgs.addAll(worldsList(sender));
 		return nowTargetArgs;
+	}
+	// Arguments lists for '/tm season', '/tm season preset', '/tm hud' and '/tm lock <world>'
+	List<String> tmSeasonArgsList = Arrays.asList("status", "enable", "disable", "preset", "year", "apply", "list");
+	List<String> tmSeasonPresetArgsList() {
+		List<String> presets = new ArrayList<>();
+		for (net.vdcraft.arvdc.timemanager.seasons.SeasonPreset p : net.vdcraft.arvdc.timemanager.seasons.SeasonPreset.values()) {
+			presets.add(p.name().toLowerCase());
+		}
+		return presets;
+	}
+	List<String> tmSeasonYearArgsList = Arrays.asList("16", "32", "64", "96", "365");
+	// 'all' and online players for '/tm set playerOffset <...> <...>' and '/tm set playerTime <...> <...>'
+	List<String> tmPlayersArgsList() {
+		List<String> playersArgs = new ArrayList<>();
+		playersArgs.add(MainTM.ARG_ALL);
+		playersArgs.addAll(onlinePlayersList());
+		return playersArgs;
+	}
+	List<String> tmHudArgsList = Arrays.asList(MainTM.ARG_ON, MainTM.ARG_OFF, MainTM.ARG_TOGGLE);
+	List<String> tmLockTimeArgsList() {
+		List<String> lockArgs = new ArrayList<>();
+		lockArgs.add("here");
+		lockArgs.add("realtime");
+		lockArgs.addAll(tmTimeArgsList);
+		return lockArgs;
 	}
 	// Arguments list for '/now'
 	List<String> nowDisplayArgsList = Arrays.asList(MainTM.ARG_MSG, MainTM.ARG_TITLE, MainTM.ARG_ACTIONBAR);
@@ -195,6 +220,30 @@ public class CreateSentenceCommand implements TabCompleter {
 				} else if (args[0].equalsIgnoreCase(MainTM.CMD_SET)) // Command '/tm set <...>'
 				{
 					for (String verif : tmSetArgsList()) {
+						if (verif.toLowerCase().startsWith(args[1].toLowerCase()))
+							outputArgsList.add(verif);
+					}
+				} else if (args[0].equalsIgnoreCase(MainTM.CMD_SEASON)) // Command '/tm season <...>'
+				{
+					for (String verif : tmSeasonArgsList) {
+						if (verif.toLowerCase().startsWith(args[1].toLowerCase()))
+							outputArgsList.add(verif);
+					}
+				} else if (args[0].equalsIgnoreCase(MainTM.CMD_LOCK) || args[0].equalsIgnoreCase(MainTM.CMD_UNLOCK)) // Commands '/tm lock <...>' '/tm unlock <...>'
+				{
+					for (String verif : worldsList(sender)) {
+						if (verif.toLowerCase().startsWith(args[1].toLowerCase()))
+							outputArgsList.add(verif);
+					}
+				} else if (args[0].equalsIgnoreCase(MainTM.CMD_HUD)) // Command '/tm hud <...>'
+				{
+					for (String verif : tmHudArgsList) {
+						if (verif.toLowerCase().startsWith(args[1].toLowerCase()))
+							outputArgsList.add(verif);
+					}
+				} else if (args[0].equalsIgnoreCase(MainTM.CMD_NOWITEM)) // Command '/tm nowitem <...>'
+				{
+					for (String verif : onlinePlayersList()) {
 						if (verif.toLowerCase().startsWith(args[1].toLowerCase()))
 							outputArgsList.add(verif);
 					}
@@ -326,6 +375,24 @@ public class CreateSentenceCommand implements TabCompleter {
 						if (verif.toLowerCase().startsWith(args[2].toLowerCase()))							
 							outputArgsList.add(verif);
 					}
+				} else if (args[0].equalsIgnoreCase(MainTM.CMD_SEASON) && args[1].equalsIgnoreCase("preset")) // Command '/tm season preset <...>'
+				{
+					for (String verif : tmSeasonPresetArgsList()) {
+						if (verif.toLowerCase().startsWith(args[2].toLowerCase()))
+							outputArgsList.add(verif);
+					}
+				} else if (args[0].equalsIgnoreCase(MainTM.CMD_SEASON) && args[1].equalsIgnoreCase("year")) // Command '/tm season year <...>'
+				{
+					for (String verif : tmSeasonYearArgsList) {
+						if (verif.toLowerCase().startsWith(args[2].toLowerCase()))
+							outputArgsList.add(verif);
+					}
+				} else if (args[0].equalsIgnoreCase(MainTM.CMD_LOCK)) // Command '/tm lock <world> <...>'
+				{
+					for (String verif : tmLockTimeArgsList()) {
+						if (verif.toLowerCase().startsWith(args[2].toLowerCase()))
+							outputArgsList.add(verif);
+					}
 				}  else if (args[0].equalsIgnoreCase(MainTM.CMD_HELP) && args[1].equalsIgnoreCase(MainTM.CMD_SET)) // Command '/tm help set <...>'
 				{
 					for (String verif : tmSetArgsList()) {
@@ -336,8 +403,15 @@ public class CreateSentenceCommand implements TabCompleter {
 					return null;
 				}
 			} else if (args.length == 4) {
-				if ((args[0].equalsIgnoreCase(MainTM.CMD_SET)) // Command '/tm set <...> <...> <...>'
-						&& args[1].equalsIgnoreCase(MainTM.CMD_SET_DATE)
+				if (args[0].equalsIgnoreCase(MainTM.CMD_SET) // Commands '/tm set playerOffset|playerTime <...> <...>'
+						&& (args[1].equalsIgnoreCase(MainTM.CMD_SET_PLAYEROFFSET) || args[1].equalsIgnoreCase(MainTM.CMD_SET_PLAYERTIME)))
+				{
+					for (String verif : tmPlayersArgsList()) {
+						if (verif.toLowerCase().startsWith(args[3].toLowerCase()))
+							outputArgsList.add(verif);
+					}
+				} else if (args[0].equalsIgnoreCase(MainTM.CMD_SET) // Command '/tm set <...> <...> <...>'
+						&& (args[1].equalsIgnoreCase(MainTM.CMD_SET_DATE)
 						|| args[1].equalsIgnoreCase(MainTM.CMD_SET_DURATION)
 						|| args[1].equalsIgnoreCase(MainTM.CMD_SET_D_DURATION)
 						|| args[1].equalsIgnoreCase(MainTM.CMD_SET_N_DURATION)
@@ -350,7 +424,7 @@ public class CreateSentenceCommand implements TabCompleter {
 						|| args[1].equalsIgnoreCase(MainTM.CMD_SET_N_SPEED)
 						|| args[1].equalsIgnoreCase(MainTM.CMD_SET_START)
 						|| args[1].equalsIgnoreCase(MainTM.CMD_SET_SYNC)
-						|| args[1].equalsIgnoreCase(MainTM.CMD_SET_TIME))
+						|| args[1].equalsIgnoreCase(MainTM.CMD_SET_TIME)))
 				{
 					for (String verif : tmWorldsArgsList(sender)) {
 						if (verif.toLowerCase().startsWith(args[3].toLowerCase()))							

@@ -118,6 +118,8 @@ public class ActionBarHandler {
 			// Legacy color codes (&7 etc.)
 			resolved = ChatColor.translateAlternateColorCodes('&', resolved);
 
+			// No action bar before 1.8; the HUD is skipped there rather than flooding the chat every refresh
+			if (!HiddenClassHandler.actionbarSupported()) return;
 			p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(resolved));
 		}
 	}

@@ -35,9 +35,38 @@ public class SleepHandler implements Listener {
 	// Add world's name in a list when a night cycle animation is in progress
 	public static List<String> worldAnimationIsInProgress = new ArrayList<String>();
 
+	// The world's own day and night speeds, saved once when its animation starts. The animation
+	// writes its fast speed into the config, so a player going to bed mid-animation used to read
+	// that fast speed as "original" and the world kept spinning after the night (#55).
+	private static java.util.Map<String, double[]> animationOgSpeeds = new java.util.HashMap<String, double[]>();
+
 	// Add player's name in a list when a night cycle animation is in progress
 	public static List<String> playerAnimationIsInProgress = new ArrayList<String>();
 	
+	/**
+	 * True when the server already refused the bed on its own (1.13+ fires the event for refusals
+	 * too, with the reason in getBedEnterResult). Older servers only fire it for a bed that works.
+	 */
+	private static boolean vanillaRefused(PlayerBedEnterEvent e) {
+		try {
+			return e.getBedEnterResult() != PlayerBedEnterEvent.BedEnterResult.OK;
+		} catch (NoSuchMethodError | NoClassDefFoundError ex) {
+			return false;
+		}
+	}
+
+	/** Last refusal message per player, so holding right-click on a bed doesn't flood the chat. */
+	private static final java.util.Map<String, Long> lastSleepRefusal = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** Tells the player why TimeManager refused the bed (at most once every 2 seconds). */
+	private static void tellSleepRefused(Player p, String msg) {
+		long now = System.currentTimeMillis();
+		Long last = lastSleepRefusal.get(p.getName());
+		if (last != null && now - last < 2000) return;
+		lastSleepRefusal.put(p.getName(), now);
+		p.sendMessage(ChatColor.RED + msg);
+	}
+
 	/**
 	 * When a player try to sleep, authorize entering the bed but check if the time need to be spend until the dawn or not
 	 */
@@ -59,7 +88,15 @@ public class SleepHandler implements Listener {
 		double ogNightSpeed = MainTM.getInstance().getConfig().getDouble(MainTM.CF_WORLDSLIST + "." + world + "." + MainTM.CF_N_SPEED);
 		String nightCycleAnimation = MainTM.getInstance().getConfig().getString(MainTM.CF_WORLDSLIST + "." + world + "." + MainTM.CF_NIGHTSKIP_MODE);
 		
-		// #3. Awake the player and stop the process if sleeping is forbid
+		// #3. Vanilla already refused (daytime, monsters nearby, too far, obstructed...). Leave the
+		// event alone: cancelling it here would swap vanilla's refusal for one without a message,
+		// so the player would never see why the bed didn't work.
+		if (vanillaRefused(e)) {
+			MsgHandler.debugMsg("Vanilla refused the bed for " + ChatColor.YELLOW + player + ChatColor.AQUA + " (" + e.getBedEnterResult() + ")." + MainTM.sleepProcessEndsDebugMsg); // Console debug msg
+			return;
+		}
+
+		// #3b. Awake the player and stop the process if sleeping is forbid
 		if (MainTM.serverMcVersion >= MainTM.reqMcVForWorldIsBedWorks) {
 			if (!w.isBedWorks()) {
 				MsgHandler.debugMsg(MainTM.sleepProcessImpossibleDebugMsg + " " + ChatColor.YELLOW + world + ChatColor.AQUA + ". " + player + MainTM.sleepProcessEndsDebugMsg); // Console debug msg
@@ -69,17 +106,20 @@ public class SleepHandler implements Listener {
 		if (sync != null && sync.equalsIgnoreCase(MainTM.ARG_TRUE)) {
 			MsgHandler.debugMsg(MainTM.sleepProcessSyncActiveDebugMsg + " " + ChatColor.YELLOW + world + ChatColor.AQUA + ". " + player + MainTM.sleepProcessEndsDebugMsg); // Console debug msg
 			e.setCancelled(true);
+			tellSleepRefused(p, "You can't sleep here: this world's time follows the server clock.");
 			return; // If it's a synchronized world
 		}
 		if (currentSpeed == 0) {
 			MsgHandler.debugMsg(MainTM.sleepProcessTimeFrozenDebugMsg + " " + ChatColor.YELLOW + world + ChatColor.AQUA + ". " + player + MainTM.sleepProcessEndsDebugMsg); // Console debug msg
 			e.setCancelled(true);
+			tellSleepRefused(p, "You can't sleep here: time is frozen in this world.");
 			return; // If it's a frozen time world
 		}
 		String sleepCfg = MainTM.getInstance().getConfig().getString(MainTM.CF_WORLDSLIST + "." + world + "." + MainTM.CF_SLEEP);
 		if (sleepCfg != null && sleepCfg.equalsIgnoreCase(MainTM.ARG_FALSE)) {
 			MsgHandler.debugMsg(MainTM.sleepProcessForbiddenDebugMsg + " " + ChatColor.YELLOW + world + ChatColor.AQUA + ". " + player + MainTM.sleepProcessEndsDebugMsg); // Console debug msg
 			e.setCancelled(true);
+			tellSleepRefused(p, "Sleeping is turned off in this world.");
 			return; // If it's a world where sleep is forbid
 		}
 		if (!w.isThundering()
@@ -89,11 +129,13 @@ public class SleepHandler implements Listener {
 					&& ((t >= 0 && t < 12010) || (t > 23991))))) { // night lasts between 12010 and 23991 ticks in rainy weather
 			MsgHandler.debugMsg(MainTM.sleepProcessItIsDayDebugMsg + " " + ChatColor.YELLOW + world + ChatColor.AQUA + ". " + player + MainTM.sleepProcessEndsDebugMsg); // Console debug msg
 			e.setCancelled(true);
+			tellSleepRefused(p, "You can only sleep at night or during thunderstorms.");
 			return; // If this is a clear weather day
 		}
 		if (!p.hasPermission(MainTM.PERM_SLEEP_ALLOWED)) {
 			MsgHandler.debugMsg(MainTM.sleepProcessNoSleepPermDebugMsg + " " + ChatColor.YELLOW + player + ChatColor.AQUA + MainTM.sleepProcessEndsDebugMsg); // Console debug msg
 			e.setCancelled(true); // If the player has no permission to sleep
+			tellSleepRefused(p, "You don't have permission to sleep.");
 			return;
 		}
 		if(playerAnimationIsInProgress.contains(p.getName())) {
@@ -197,9 +239,12 @@ public class SleepHandler implements Listener {
 			if (p.isSleeping()) {
 				// Make an accomplishment sound
 				if (nightCycleAnimation.equalsIgnoreCase(MainTM.ARG_ANIMATION)) {
-					Sound s = Sound.BLOCK_FIRE_EXTINGUISH;
-					if (MainTM.serverMcVersion >= MainTM.reqMcVForSounds) s = Sound.BLOCK_BELL_RESONATE; // Check if MC version is at least 1.14.0
-					p.playSound(p.getLocation(), s, 1.0f, 1.5f);
+					// Sound names like BLOCK_FIRE_EXTINGUISH only exist since 1.9; older servers just skip the sound
+					if (MainTM.serverMcVersion >= 9.0) {
+						Sound s = Sound.BLOCK_FIRE_EXTINGUISH;
+						if (MainTM.serverMcVersion >= MainTM.reqMcVForSounds) s = Sound.BLOCK_BELL_RESONATE; // Check if MC version is at least 1.14.0
+						p.playSound(p.getLocation(), s, 1.0f, 1.5f);
+					}
 					// Reset players sleep statistics
 					if (MainTM.serverMcVersion >= MainTM.reqMcVForStatistics) p.setStatistic(Statistic.TIME_SINCE_REST, 0); // Check if MC version is at least 1.13.0
 					// Wake up everybody
@@ -230,7 +275,12 @@ public class SleepHandler implements Listener {
 	 */
 	private static void startSleepAnimation(World w, long time) {
 		String world = w.getName();
+		// Already animating (another player went to bed, or the same one again): nothing to start
+		if (worldAnimationIsInProgress.contains(world)) return;
 		worldAnimationIsInProgress.add(world);
+		animationOgSpeeds.put(world, new double[] {
+				MainTM.getInstance().getConfig().getDouble(MainTM.CF_WORLDSLIST + "." + world + "." + MainTM.CF_D_SPEED),
+				MainTM.getInstance().getConfig().getDouble(MainTM.CF_WORLDSLIST + "." + world + "." + MainTM.CF_N_SPEED) });
 		// Display decorative particles
 		startSleepParticles(w, 4, 0L);
 		// Display a decorative title
@@ -260,7 +310,14 @@ public class SleepHandler implements Listener {
 	private static void stopSleepAnimation(World w, double ogDaySpeed, double ogNightSpeed) {
 		String world = w.getName();
 		worldAnimationIsInProgress.remove(world);
-		// Recover original speeds
+		// Recover the speeds saved when the animation started; the caller's copy can be the fast one
+		double[] og = animationOgSpeeds.remove(world);
+		if (og != null) {
+			ogDaySpeed = og[0];
+			ogNightSpeed = og[1];
+		} else if (ogDaySpeed > 10 || ogNightSpeed > 10) {
+			return; // no animation of ours to undo, and these look like animation speeds
+		}
 		MainTM.getInstance().getConfig().set(MainTM.CF_WORLDSLIST + "." + world + "." + MainTM.CF_D_SPEED, ogDaySpeed);
 		MainTM.getInstance().getConfig().set(MainTM.CF_WORLDSLIST + "." + world + "." + MainTM.CF_N_SPEED, ogNightSpeed);
 	}	
@@ -572,7 +629,7 @@ public class SleepHandler implements Listener {
 		for (Player p : w.getPlayers()) {
 			if (!p.isSleepingIgnored()
 					// Check GameMode
-					&& !p.getGameMode().equals(GameMode.SPECTATOR)
+					&& !"SPECTATOR".equals(p.getGameMode().name()) // by name: SPECTATOR only exists since 1.8
 					// Check permissions
 					&& p.hasPermission(MainTM.PERM_SLEEP_COUNTED)
 					// Check online status

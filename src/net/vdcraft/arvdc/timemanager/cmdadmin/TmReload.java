@@ -9,6 +9,7 @@ import net.vdcraft.arvdc.timemanager.mainclass.CmdsFileHandler;
 import net.vdcraft.arvdc.timemanager.mainclass.LgFileHandler;
 import net.vdcraft.arvdc.timemanager.mainclass.MsgHandler;
 import net.vdcraft.arvdc.timemanager.mainclass.SpeedHandler;
+import net.vdcraft.arvdc.timemanager.mainclass.SyncHandler;
 
 public class TmReload extends MainTM {
 
@@ -24,8 +25,13 @@ public class TmReload extends MainTM {
 		// When do reload the config.yml file
 		if (all || whatToReload.equalsIgnoreCase(ARG_CONFIG) || whatToReload.equalsIgnoreCase("conf") || whatToReload.equalsIgnoreCase("cfg")) {
 			CfgFileHandler.loadConfig(ARG_RE);
-			// Re-synchronize all the worlds based on a server constant point
-			TmResync.cmdResync(Bukkit.getServer().getConsoleSender(), ARG_ALL);
+			// Re-synchronize only the worlds whose clock follows the server: a reload must not move
+			// the time of a freely running world (it would undo a skipped night and jump the clock)
+			for (org.bukkit.World w : Bukkit.getServer().getWorlds()) {
+				if (followsServerClock(w.getName())) {
+					SyncHandler.worldSync(Bukkit.getServer().getConsoleSender(), w.getName());
+				}
+			}
 			// Detect if this world needs to change its speed value
 			SpeedHandler.speedScheduler(ARG_ALL);
 			// 'config.yml is reloaded' notification
@@ -53,6 +59,20 @@ public class TmReload extends MainTM {
 
 		// Else, return an error and help message
 		MsgHandler.cmdErrorMsg(sender, wrongYmlMsg, "reload");
+	}
+
+	/**
+	 * True for a listed world whose time is computed from the server clock: synchronized, realtime
+	 * (speed 24) or frozen/locked (speed 0). Those are put back in step after a reload; any other
+	 * world keeps the time it has.
+	 */
+	private static boolean followsServerClock(String world) {
+		String base = CF_WORLDSLIST + "." + world + ".";
+		if (!MainTM.getInstance().getConfig().contains(base + CF_D_SPEED)) return false; // not a listed world
+		if (ARG_TRUE.equalsIgnoreCase(MainTM.getInstance().getConfig().getString(base + CF_SYNC))) return true;
+		double day = MainTM.getInstance().getConfig().getDouble(base + CF_D_SPEED);
+		double night = MainTM.getInstance().getConfig().getDouble(base + CF_N_SPEED);
+		return day == realtimeSpeed || night == realtimeSpeed || (day == 0.0 && night == 0.0);
 	}
 
 };

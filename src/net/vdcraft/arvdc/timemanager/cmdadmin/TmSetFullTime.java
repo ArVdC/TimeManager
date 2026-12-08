@@ -6,6 +6,7 @@ import org.bukkit.command.CommandSender;
 
 import net.vdcraft.arvdc.timemanager.MainTM;
 import net.vdcraft.arvdc.timemanager.mainclass.MsgHandler;
+import net.vdcraft.arvdc.timemanager.mainclass.SyncHandler;
 import net.vdcraft.arvdc.timemanager.mainclass.ValuesConverter;
 
 public class TmSetFullTime extends MainTM {
@@ -34,7 +35,10 @@ public class TmSetFullTime extends MainTM {
 			if (elapsedDays > 0 && t > 18000 && MainTM.getInstance().getConfig().getString(CF_NEWDAYAT).equalsIgnoreCase(newDayStartsAt_0h00)) {
 				tickToSet = tickToSet - 24000;
 			}
-			w.setFullTime(tickToSet);
+			if (!SyncHandler.trySetFullTime(w, tickToSet)) {
+				SyncHandler.noClockMsg(sender, world);
+				return;
+			}
 			// Notifications
 			if (elapsedDays == 0 && t > 18000 && MainTM.getInstance().getConfig().getString(CF_NEWDAYAT).equalsIgnoreCase(newDayStartsAt_0h00)) {
 				String hour = ValuesConverter.formattedTimeFromTick(t, true);

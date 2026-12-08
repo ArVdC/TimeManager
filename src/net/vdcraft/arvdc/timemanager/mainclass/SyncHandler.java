@@ -325,24 +325,63 @@ public class SyncHandler extends MainTM {
 	 * first throw). Wrap the calls so we degrade gracefully: log only in
 	 * debug mode, otherwise stay silent.
 	 */
+	/**
+	 * Worlds that already refused a time change (no world clock, like the Nether). They are not
+	 * asked again, so the refresh cycle doesn't fill the console (debug mode) several times a second.
+	 * The first refusal per world is still logged in debug mode.
+	 */
+	private static final java.util.Set<String> noClock = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
 	public static void safeSetTime(String world, long tick) {
+		if (noClock.contains(world)) return;
 		World w = Bukkit.getWorld(world);
 		if (w == null) return;
 		try {
 			w.setTime(tick);
 		} catch (IllegalArgumentException e) {
-			MsgHandler.debugMsg("Skipping setTime for §e" + world + "§b: " + e.getMessage());
+			if (noClock.add(world)) MsgHandler.debugMsg("Skipping setTime for §e" + world + "§b from now on: " + e.getMessage());
 		}
 	}
 
 	public static void safeSetFullTime(String world, long fullTime) {
+		if (noClock.contains(world)) return;
 		World w = Bukkit.getWorld(world);
 		if (w == null) return;
 		try {
 			w.setFullTime(fullTime);
 		} catch (IllegalArgumentException e) {
-			MsgHandler.debugMsg("Skipping setFullTime for §e" + world + "§b: " + e.getMessage());
+			if (noClock.add(world)) MsgHandler.debugMsg("Skipping setFullTime for §e" + world + "§b from now on: " + e.getMessage());
 		}
+	}
+
+	/**
+	 * For admin commands: set the time and say whether it worked. On 26.x the Nether
+	 * has no world clock and Paper refuses the change, which used to abort '/tm set time ... all'.
+	 */
+	public static boolean trySetTime(World w, long tick) {
+		try {
+			w.setTime(tick);
+			return true;
+		} catch (IllegalArgumentException e) {
+			noClock.add(w.getName());
+			return false;
+		}
+	}
+
+	public static boolean trySetFullTime(World w, long fullTime) {
+		try {
+			w.setFullTime(fullTime);
+			return true;
+		} catch (IllegalArgumentException e) {
+			noClock.add(w.getName());
+			return false;
+		}
+	}
+
+	/** Tells the console and the admin that a world's time can't be changed (no world clock). */
+	public static void noClockMsg(CommandSender sender, String world) {
+		MsgHandler.infoMsg("The world " + world + " has no world clock (like the Nether), so its time can't be changed.");
+		MsgHandler.playerAdminMsg(sender, "The world §e" + world + "§r has no world clock (like the Nether), so its time can't be changed.");
 	}
 
 	/**

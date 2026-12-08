@@ -15,6 +15,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
@@ -547,7 +548,8 @@ public class TmGui implements Listener {
         if (ench != null) {
             try { meta.addEnchant(ench, 1, true); } catch (Throwable ignored) {}
         }
-        meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+        // ItemFlag arrived in 1.8; on 1.7 the enchant line just stays visible
+        try { meta.addItemFlags(ItemFlag.HIDE_ENCHANTS); } catch (Throwable ignored) {}
         it.setItemMeta(meta);
     }
 
@@ -606,7 +608,8 @@ public class TmGui implements Listener {
                 cfg.set(base + MainTM.CF_SPEED, 1.0);
                 cfg.set(base + MainTM.CF_SYNC, "true");
                 cfg.set(base + MainTM.CF_SLEEP, "true");
-                cfg.set(base + MainTM.CF_LOCKTIME, "");
+                cfg.set(base + MainTM.CF_LOCKTIME, null);
+                cfg.set(base + "lock-backup", null);
                 cfg.set(base + MainTM.CF_NIGHTSKIP_MODE, "default");
                 cfg.set(base + MainTM.CF_FIRSTSTARTTIME, "default");
                 cfg.set(base + MainTM.CF_START, 0);
@@ -633,6 +636,9 @@ public class TmGui implements Listener {
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player)) return;
         Player p = (Player) e.getWhoClicked();
+        // Old clients (1.7) keep showing the item they clicked on their cursor after a cancelled
+        // click; resend the inventory next tick so that ghost item goes away
+        Bukkit.getScheduler().runTask(MainTM.getInstance(), p::updateInventory);
         if (!p.isOp() && !p.hasPermission("timemanager.admin")) return;
 
         String act = actionAt(p, e.getRawSlot());
@@ -809,6 +815,14 @@ public class TmGui implements Listener {
                 openPage(p, 2);
             } catch (IllegalArgumentException ignored) {}
         }
+    }
+
+    /** Dragging across slots is its own event: without this, items could be dragged into or out of the menu. */
+    @EventHandler
+    public void onDrag(InventoryDragEvent e) {
+        Inventory top = e.getInventory();
+        if (top == null || !(top.getHolder() instanceof TmGuiHolder)) return;
+        e.setCancelled(true);
     }
 
     @EventHandler

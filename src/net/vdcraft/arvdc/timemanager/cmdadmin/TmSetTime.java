@@ -6,6 +6,7 @@ import org.bukkit.command.CommandSender;
 
 import net.vdcraft.arvdc.timemanager.MainTM;
 import net.vdcraft.arvdc.timemanager.mainclass.MsgHandler;
+import net.vdcraft.arvdc.timemanager.mainclass.SyncHandler;
 import net.vdcraft.arvdc.timemanager.mainclass.ValuesConverter;
 import net.vdcraft.arvdc.timemanager.mainclass.DoDaylightCycleHandler;
 import net.vdcraft.arvdc.timemanager.mainclass.SpeedHandler;
@@ -49,7 +50,10 @@ public class TmSetTime extends MainTM {
 				// Change the 'start' value
 				TmSetStart.cmdSetStart(sender, startTickToSet, world);
 			} else { // If false, do the usual time change
-				w.setTime(tick);
+				if (!SyncHandler.trySetTime(w, tick)) {
+					SyncHandler.noClockMsg(sender, world);
+					return;
+				}
 				// Detect if this world needs to change its speed value
 				SpeedHandler.speedScheduler(world);
 				// Adjust doDaylightCycle value

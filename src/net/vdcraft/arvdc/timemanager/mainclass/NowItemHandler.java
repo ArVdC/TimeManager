@@ -25,7 +25,9 @@ import net.vdcraft.arvdc.timemanager.cmdadmin.TmNow;
  * Implementation:
  * <ul>
  *   <li>Item is a {@link Material#CLOCK} with a PersistentDataContainer flag
- *       under namespace {@code timemanager:now-item}.</li>
+ *       under namespace {@code timemanager:now-item}. Servers older than 1.14
+ *       have no PersistentDataContainer, so there the item carries a small gray
+ *       "TimeManager" lore line instead and is recognised by it.</li>
  *   <li>{@link #createItem()} builds a fresh stack with display name + lore.</li>
  *   <li>{@link #onUse(PlayerInteractEvent)} catches right-click on this item
  *       and calls {@link TmNow} so the player gets the same chat/title output
@@ -51,6 +53,24 @@ public class NowItemHandler implements Listener {
 	private static final String CF_NOW_ITEM_NAME    = "now-item.display-name";
 	private static final String CF_NOW_ITEM_LORE    = "now-item.lore";
 	private static final String CF_NOW_ITEM_CD      = "now-item.cooldown-ticks";
+
+	/** Lore line that marks the item on servers without PersistentDataContainer (before 1.14). */
+	private static final String LORE_MARKER = "TimeManager";
+
+	/** Whether this server has ItemMeta#getPersistentDataContainer (1.14+). Checked once. */
+	private static Boolean hasPdc;
+
+	private static boolean hasPdc() {
+		if (hasPdc == null) {
+			try {
+				ItemMeta.class.getMethod("getPersistentDataContainer");
+				hasPdc = true;
+			} catch (NoSuchMethodException e) {
+				hasPdc = false;
+			}
+		}
+		return hasPdc;
+	}
 
 	/** PDC key on the item to identify it as a TimeManager now-item. */
 	public static NamespacedKey markerKey() {
@@ -86,10 +106,13 @@ public class NowItemHandler implements Listener {
 			List<String> loreRaw = MainTM.getInstance().getConfig().getStringList(CF_NOW_ITEM_LORE);
 			List<String> lore = new ArrayList<>(loreRaw.size());
 			for (String l : loreRaw) lore.add(ChatColor.translateAlternateColorCodes('&', l));
+			if (!hasPdc()) lore.add(ChatColor.DARK_GRAY + LORE_MARKER);
 			meta.setLore(lore);
 
-			PersistentDataContainer pdc = meta.getPersistentDataContainer();
-			pdc.set(markerKey(), PersistentDataType.BYTE, (byte) 1);
+			if (hasPdc()) {
+				PersistentDataContainer pdc = meta.getPersistentDataContainer();
+				pdc.set(markerKey(), PersistentDataType.BYTE, (byte) 1);
+			}
 
 			stack.setItemMeta(meta);
 		}
@@ -101,8 +124,16 @@ public class NowItemHandler implements Listener {
 		if (stack == null || stack.getType() != Material.CLOCK) return false;
 		ItemMeta meta = stack.getItemMeta();
 		if (meta == null) return false;
-		PersistentDataContainer pdc = meta.getPersistentDataContainer();
-		return pdc.has(markerKey(), PersistentDataType.BYTE);
+		if (hasPdc()) {
+			PersistentDataContainer pdc = meta.getPersistentDataContainer();
+			return pdc.has(markerKey(), PersistentDataType.BYTE);
+		}
+		List<String> lore = meta.getLore();
+		if (lore == null) return false;
+		for (String l : lore) {
+			if (LORE_MARKER.equals(ChatColor.stripColor(l))) return true;
+		}
+		return false;
 	}
 
 	@EventHandler
@@ -112,7 +143,8 @@ public class NowItemHandler implements Listener {
 		if (!e.getAction().name().startsWith("RIGHT_CLICK")) return;
 
 		Player p = e.getPlayer();
-		ItemStack stack = p.getInventory().getItem(e.getHand());
+		// e.getItem() is the stack in the hand that was used; PlayerInventory#getItem(EquipmentSlot) only exists since 1.15
+		ItemStack stack = e.getItem();
 		if (!isNowItem(stack)) return;
 
 		if (!p.hasPermission("timemanager.now-item.use")) {

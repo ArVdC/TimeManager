@@ -39,6 +39,7 @@ public class McVersionHandler extends MainTM {
 		}
 
 		Double parsed = mcVersionToDouble(mcRaw);
+		if (parsed == null) parsed = parseBukkitVersion();
 		if (parsed == null) {
 			MsgHandler.debugMsg(wrongVersionNumberDebugMsg);
 			MsgHandler.warnMsg(versionMCFormatMsg);
@@ -74,9 +75,11 @@ public class McVersionHandler extends MainTM {
 
 	private static Double mcVersionToDouble(String raw) {
 		if (raw == null) return null;
-		String v = raw.trim();
-		if (v.startsWith("v")) v = v.substring(1);
-		String[] parts = v.split("\\.");
+		// Keep only the leading number part: "26.4 Release Candidate 1", "26.4-rc-1" and
+		// "26.5-pre2" all read as their release (26.4, 26.5) instead of failing to parse.
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+){0,2})").matcher(raw);
+		if (!m.find()) return null;
+		String[] parts = m.group(1).split("\\.");
 		try {
 			int major = Integer.parseInt(parts[0]);
 			int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
