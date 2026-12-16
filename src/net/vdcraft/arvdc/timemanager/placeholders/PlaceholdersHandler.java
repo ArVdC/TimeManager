@@ -174,6 +174,13 @@ public class PlaceholdersHandler extends MainTM {
 			return svc != null && svc.isSouthernHemisphere() ? "south" : "north";
 		}
 
+		// Calendar placeholders (calendar.yml events of this world)
+		case "{" + PH_PREFIX + PH_EVENT + "}" :
+		case "{" + PH_PREFIX + PH_NEXTEVENT + "}" :
+		case "{" + PH_PREFIX + PH_NEXTEVENT_DATE + "}" :
+		case "{" + PH_PREFIX + PH_NEXTEVENT_DAYS + "}" :
+			return net.vdcraft.arvdc.timemanager.calendar.CalendarPlaceholders.value(placeholder.substring(PH_PREFIX.length() + 1, placeholder.length() - 1), w, ft, lang);
+
 		default :
 			return placeholder;
 		}

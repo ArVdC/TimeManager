@@ -55,6 +55,12 @@ public class TmReload extends MainTM {
 			MsgHandler.infoMsg(cmdsFileReloadMsg); // Console final msg (always)
 			reloaded = true;
 		}		
+		// When do reload the calendar.yml file
+		if (all || whatToReload.equalsIgnoreCase(CMD_CALENDAR)) {
+			MainTM.getInstance().calendarService.load();
+			MsgHandler.playerAdminMsg(sender, "The calendar.yml file is reloaded.");
+			reloaded = true;
+		}
 		if (reloaded) return;
 
 		// Else, return an error and help message

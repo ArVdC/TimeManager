@@ -1,5 +1,5 @@
 name: TimeManager
-version: 2.1.3
+version: 2.2.0
 # api-version '1.13' is the lowest field value modern Paper accepts; pre-1.13
 # servers don't know the field and silently ignore it, so the jar still loads
 # back to 1.9.4. Setting it to 1.13 also tells 1.13+ Paper "skip the legacy
@@ -47,6 +47,9 @@ permissions:
       timemanager.hud.toggle:
         description: Toggle the personal ActionBar HUD via /tm hud
         default: true
+      timemanager.calendar:
+        description: Open the month view with /calendar
+        default: true
 commands:
   tm:
     permission: timemanager.admin
@@ -58,7 +61,7 @@ commands:
             /<command> checkUpdate [bukkit|curse|spigot|github]
             /<command> help [cmd] [<subCmd>]
             /<command> now [msg|title|actionbar] [all|player|world] 
-            /<command> reload [all|config|lang|cmds]
+            /<command> reload [all|config|lang|cmds|calendar]
             /<command> resync [all|world]
             /<command> set date [today|yyyy-mm-dd] [all|world]
             /<command> set debugMode [true|false]
@@ -90,6 +93,7 @@ commands:
             /<command> nowitem [player]
             /<command> season [status|enable|disable|preset <NAME>|year <days>|apply|list]
             /<command> gui
+            /<command> calendar [open|list|start <event> [world]|reload]
     aliases:
       - tmanag
       - timemanag
@@ -104,3 +108,9 @@ commands:
       - time
       - hour
       - date
+  calendar:
+    permission: timemanager.calendar
+    usage: /<command> [world]
+    description: Month view of the in-game date, with the event days of calendar.yml.
+    aliases:
+      - tmcalendar

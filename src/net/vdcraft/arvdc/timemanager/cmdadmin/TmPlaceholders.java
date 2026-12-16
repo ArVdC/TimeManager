@@ -46,6 +46,10 @@ public class TmPlaceholders extends MainTM {
 		{ PH_SEASON_DAYOFYEAR,   "Day index within the configured year length" },
 		{ PH_SEASON_DAYLIGHT,    "Current daylight percentage (e.g. 47%)" },
 		{ PH_SEASON_HEMISPHERE,  "Configured hemisphere (north / south)" },
+		{ PH_EVENT,              "Calendar event on today in the world (empty if none)" },
+		{ PH_NEXTEVENT,          "Next calendar event (or 'none')" },
+		{ PH_NEXTEVENT_DATE,     "Day the next event starts (e.g. 25 December)" },
+		{ PH_NEXTEVENT_DAYS,     "Days until the next event starts" },
 	};
 
 	public static void cmdPlaceholders(CommandSender sender) {

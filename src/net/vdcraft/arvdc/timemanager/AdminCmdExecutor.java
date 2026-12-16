@@ -170,6 +170,11 @@ public class AdminCmdExecutor implements CommandExecutor {
 				net.vdcraft.arvdc.timemanager.cmdadmin.TmSeason.cmdSeason(sender, sub, arg);
 				return true;
 			}
+			// Calendar: month view, coming events, start an event, reload calendar.yml
+			else if (args[0].equalsIgnoreCase(MainTM.CMD_CALENDAR)) {
+				net.vdcraft.arvdc.timemanager.calendar.CalendarCommand.admin(sender, args);
+				return true;
+			}
 			// Open the in-game GUI explainer / admin tab. Accepts a handful
 			// of equally natural English aliases — pick whichever fits.
 			else if (args[0].equalsIgnoreCase(MainTM.CMD_GUI)

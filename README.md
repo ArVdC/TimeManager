@@ -2,6 +2,14 @@
 
 ## Spigot plugin for time management and display
 
+### WHAT'S NEW IN 2.2.0
+- **Calendar.** `/calendar` opens a month view of the in-game date, the same date as `{tm_dd}`, `{tm_monthname}` and `{tm_yyyy}`. Every world keeps its own date, so a world with speed 2 lives through its months twice as fast and a world synchronized with real time follows the real calendar. Each day is stacked to its own number, today is a glowing clock, and the arrows go to the previous and next month.
+- **Event days.** `calendar.yml` lists events with a date (`MM-DD` every year, or `YYYY-MM-DD` once), a length in days, an icon and a description. They show up in the month view. With `run-events: true`, the players of the world get a title and a chat line when an event's first day begins, and the event's commands run (console commands once, and `player-commands` for each player in the world). Players who join during an event are reminded of it. It ships with New Year, a spring festival, midsummer, Halloween and Christmas, and runs nothing until `run-events` is turned on.
+- **`/tm calendar`**: `list` shows today's date and the coming events, `start <event>` starts one right away to try it, `reload` reads `calendar.yml` again (also part of `/tm reload all`).
+- **Four placeholders**: `{tm_event}` (the event on today), `{tm_nextevent}`, `{tm_nextevent_date}` and `{tm_nextevent_days}`, also through PlaceholderAPI as `%tm_event%` and so on.
+- The calendar lines are translated in every language of `lang.yml`. A `lang.yml` from an older version keeps working: missing lines come from the jar.
+- A restart in the middle of an event day does not start the event again: the last day seen in each world is kept in `calendar-data.yml`.
+
 ### WHAT'S NEW IN 2.1.3
 - **Minecraft 26.4 support.** The plugin reads the 26.4 version number correctly. One jar still runs on every version from 1.7.10 to 26.4.
 - **`/tm set time ... all` and `/tm set elapsedDays ... all` no longer stop on the Nether.** On 26.x the Nether has no world clock, so it is skipped with a message and the other worlds are still set. Worlds without a clock are also no longer asked to change time on every refresh, so debug mode stays quiet.
@@ -52,6 +60,9 @@ Nether and the End worlds could have a specific message.
 
 Hexadecimal colors can be used in the YAML files.
 
+### PLAYER COMMAND /calendar \<world>
+Opens a month view of the in-game date of the player's world (or of the given world). Event days of `calendar.yml` show their icon, today is a glowing clock, and the arrows move between months. Alias: `/tmcalendar`. Permission: `timemanager.calendar` (default: everyone).
+
 ### PLACEHOLDERS
 The available placeholders are as follows :
 - {tm_player} : Displays the name of the player.
@@ -82,6 +93,10 @@ The available placeholders are as follows :
 - {tm_season_dayofyear} : Displays the day index within the configured year length.
 - {tm_season_daylight} : Displays the current daylight percentage produced by the seasons engine.
 - {tm_season_hemisphere} : Displays the configured hemisphere (north or south).
+- {tm_event} : Displays the calendar event on today in the player's world (empty if none).
+- {tm_nextevent} : Displays the next calendar event.
+- {tm_nextevent_date} : Displays the day the next event starts (e.g. December 24).
+- {tm_nextevent_days} : Displays the number of days until the next event starts.
 
 Please note that these placeholders are case sensitive.
 
@@ -98,6 +113,8 @@ TimeManager can display its placeholders through [PlaceholderAPI](https://www.sp
 **/tm checkTime \[all|server|world]** Admins and console can display a debug/managing message, who displays the startup server's time, the current server's time and the current time, start time and speed for a specific world (or for all of them).
 
 **/tm checkUpdate \[bukkit|curse|spigot|github]** Search if a newer version of the plugin exists on the chosen server. (MC 1.8.8+ only)
+
+**/tm calendar \[open|list|start \<event> \[world]|reload]** `open` shows the month view, `list` shows today's date and the coming events, `start` starts an event right away (title, chat and its commands) to try it, `reload` reads `calendar.yml` again.
 
 **/tm gui** Open the in-game admin panel. Aliases: `/tm admin`, `/tm panel`, `/tm menu`, `/tm settings`. Three pages (Server / World / Seasons), currently-selected options glow, every page has a Reset-to-vanilla button. Available on every supported MC version.
 
@@ -169,7 +186,9 @@ If a world is using the real time speed, the start value will determine the UTC 
 ### SHORT LIST OF COMMANDS AND ARGS
 - For Players:
   - /now \<msg|title|actionbar> \<world>
+  - /calendar \<world>
 - For Admins:
+  - /tm calendar \[open|list|start \<event> \[world]|reload]
   - /tm checkConfig
   - /tm checkSql
   - /tm checkTime \[all|world]
@@ -182,7 +201,7 @@ If a world is using the real time speed, the start value will determine the UTC 
   - /tm now \[msg|title|actionbar] \[all|player|world]
   - /tm nowitem \[player]
   - /tm placeholders
-  - /tm reload \[all|config|lang|cmds]
+  - /tm reload \[all|config|lang|cmds|calendar]
   - /tm resync \[all|world]
   - /tm season \[status|enable|disable|preset <NAME>|year <days>|apply|list]
   - /tm set date \[today|yyyy-mm-dd] \[all|world]
@@ -224,6 +243,7 @@ If a world is using the real time speed, the start value will determine the UTC 
   - timemanager.signs.create
   - timemanager.now-item.use
   - timemanager.hud.toggle
+  - timemanager.calendar
 
 **timemanager.admin:** provide or deny access to /tm subcommands with all arguments.
 
@@ -241,6 +261,8 @@ If a world is using the real time speed, the start value will determine the UTC 
 
 **timemanager.hud.toggle:** Allows the player to toggle the personal ActionBar HUD via `/tm hud`.
 
+**timemanager.calendar:** Allows the player to open the month view with `/calendar`.
+
 ### YAML files
 Full descriptions can be found in the respective file headers.
 #### config.yml
@@ -250,6 +272,8 @@ This file contains the different translations. It is possible to modify them and
 #### cmds.yml
 This file allows you to schedule the execution of commands at specific times and dates, with the possibility of repeating them according to the chosen cycle.
 The reference time and date can be that of any world, or the actual time.
+#### calendar.yml
+The calendar settings and its events: which worlds it follows, the first day of the week, whether events run (`run-events`, off by default), the join reminder and the sound. Each event has a name, a date, a length, an icon, a description, and optional worlds, commands and player commands. The plugin only reads this file, so its comments stay. `calendar-data.yml` next to it remembers the last day seen in each world.
 #### signs.yml
 Stores the refreshing `[tm]` signs the plugin manages. Each entry holds the world, the block location and the original placeholder lines so the sign survives restarts.
 
