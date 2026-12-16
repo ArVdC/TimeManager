@@ -255,6 +255,14 @@ public class PAPIHandler extends PlaceholderExpansion {
             return PlaceholdersHandler.replacePlaceholder("{" + MainTM.PH_PREFIX + identifier + "}", world, lang, player);
         }
 
+        // Calendar placeholders
+        if(identifier.equals(MainTM.PH_EVENT)
+                || identifier.equals(MainTM.PH_NEXTEVENT)
+                || identifier.equals(MainTM.PH_NEXTEVENT_DATE)
+                || identifier.equals(MainTM.PH_NEXTEVENT_DAYS)){
+            return PlaceholdersHandler.replacePlaceholder("{" + MainTM.PH_PREFIX + identifier + "}", world, lang, player);
+        }
+
         // We return null if an invalid placeholder (f.e. %someplugin_placeholder3%) was provided
         return null;
     }

@@ -1,0 +1,79 @@
+# TimeManager calendar
+#
+# /calendar opens a month view of the in-game date, the same date as {tm_dd}, {tm_monthname}
+# and {tm_yyyy}. Each world keeps its own date, so a world with speed 2 lives through its
+# months twice as fast, and a world synchronized with real time follows the real calendar.
+# Event days are marked in the month view, and players can see the coming events there.
+#
+# /tm calendar list [world]         today's date and the coming events
+# /tm calendar start <event>        start an event right away, to try it
+# /tm calendar reload               read this file again (also part of /tm reload all)
+#
+# Placeholders: {tm_event} (event on today), {tm_nextevent}, {tm_nextevent_date} and
+# {tm_nextevent_days}, also as %tm_event% and so on with PlaceholderAPI.
+
+# Worlds the calendar follows. Leave it empty for every overworld of config.yml's worldsList.
+worlds: []
+
+# First column of the month view: monday or sunday
+week-starts-on: monday
+
+# When an event's first day begins: tell the players of that world (chat and title) and run
+# the event's commands. Off by default, so nothing happens until you turn it on. The month
+# view and the placeholders work either way.
+run-events: false
+
+# Tell players about today's event when they join or come into the world (needs run-events)
+remind-on-join: true
+
+# Sound played with the event title (a Minecraft sound name, '' for none)
+sound: 'entity.player.levelup'
+
+# Events
+#   name:            shown in chat, in the title and in the month view (& colors)
+#   date:            'MM-DD' comes back every year, 'YYYY-MM-DD' happens once
+#   length:          number of days it lasts (default 1)
+#   icon:            item that marks the day in the month view (a material name)
+#   description:     lines under the name, in the month view and in chat
+#   worlds:          only in these worlds (default: every calendar world)
+#   announce:        tell the players (default true)
+#   commands:        console commands run once, when the first day begins
+#   player-commands: console commands run for each player in the world, {player} is the name
+# Commands and texts can use {event}, {world}, {player}, {year} (the year the event starts in)
+# and every {tm_...} placeholder (the world's values at that moment).
+# An event starts in each world on its own, so its commands run once per calendar world.
+events:
+  new-year:
+    name: '&b&lNew Year'
+    date: '01-01'
+    icon: FIREWORK_ROCKET
+    description:
+      - '&7Year {year} begins.'
+  spring:
+    name: '&a&lSpring Festival'
+    date: '03-20'
+    length: 3
+    icon: POPPY
+    description:
+      - '&7Flowers are back.'
+  midsummer:
+    name: '&e&lMidsummer'
+    date: '06-21'
+    icon: SUNFLOWER
+    description:
+      - '&7The longest day of the year.'
+  halloween:
+    name: '&6&lHalloween'
+    date: '10-31'
+    icon: JACK_O_LANTERN
+    description:
+      - '&7Watch out after dark.'
+  christmas:
+    name: '&c&lChristmas'
+    date: '12-24'
+    length: 3
+    icon: CAKE
+    description:
+      - '&7Merry Christmas!'
+    # player-commands:
+    #   - 'give {player} cake 1'

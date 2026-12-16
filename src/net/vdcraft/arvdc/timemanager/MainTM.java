@@ -281,6 +281,7 @@ public class MainTM extends JavaPlugin {
 	protected static final String CMD_NOWITEM = "nowitem";
 	protected static final String CMD_SEASON = "season";
 	protected static final String CMD_GUI = "gui";
+	protected static final String CMD_CALENDAR = "calendar";
 
 	// "/tm set" sub-commands names
 	protected static final String CMD_SET_DATE = "date";
@@ -384,6 +385,11 @@ public class MainTM extends JavaPlugin {
 	public static final String PH_SEASON_DAYOFYEAR = "season_dayofyear"; // 0..year-1
 	public static final String PH_SEASON_DAYLIGHT = "season_daylight";   // "47%" formatted
 	public static final String PH_SEASON_HEMISPHERE = "season_hemisphere"; // north/south
+	// Calendar placeholders (events of calendar.yml)
+	public static final String PH_EVENT = "event";                     // event on today, or empty
+	public static final String PH_NEXTEVENT = "nextevent";             // name of the next event
+	public static final String PH_NEXTEVENT_DATE = "nextevent_date";   // "25 December"
+	public static final String PH_NEXTEVENT_DAYS = "nextevent_days";   // days until it starts
 
 	// Permissions names
 	protected static final String PERM_TM = "timemanager.admin";
@@ -417,6 +423,8 @@ public class MainTM extends JavaPlugin {
 	// reject the plugin pre-load.
 	public net.vdcraft.arvdc.timemanager.seasons.SeasonService seasonService;
 	public net.vdcraft.arvdc.timemanager.seasons.SeasonScheduler seasonScheduler;
+	// Calendar (month view, event days). Initialized in onEnable.
+	public net.vdcraft.arvdc.timemanager.calendar.CalendarService calendarService;
 
 	// Use a lang_backup file
 	protected final static String LANGBCKPFILENAME = "lang_backup.yml";
@@ -836,6 +844,16 @@ public class MainTM extends JavaPlugin {
 						+ ", year-length=" + seasonService.yearLengthDays() + " MC days");
 			}
 
+			// #14.6. Calendar: month view (/calendar) and event days from calendar.yml
+			calendarService = new net.vdcraft.arvdc.timemanager.calendar.CalendarService();
+			calendarService.load();
+			getServer().getPluginManager().registerEvents(calendarService, this);
+			getServer().getPluginManager().registerEvents(new net.vdcraft.arvdc.timemanager.calendar.CalendarGui(), this);
+			net.vdcraft.arvdc.timemanager.calendar.CalendarCommand calendarCmd = new net.vdcraft.arvdc.timemanager.calendar.CalendarCommand();
+			getCommand(CMD_CALENDAR).setExecutor(calendarCmd);
+			getCommand(CMD_CALENDAR).setTabCompleter(calendarCmd);
+			calendarService.start();
+
 			// #15. Activate (or not) the placeholder APIs
 			if (MainTM.getInstance().getConfig().getString(CF_PLACEHOLDERS + "." + CF_PLACEHOLDER_PAPI).equalsIgnoreCase(ARG_TRUE)
 					&& Bukkit.getPluginManager().getPlugin(CF_PLACEHOLDER_PAPI) != null) {
@@ -869,6 +887,7 @@ public class MainTM extends JavaPlugin {
 			// #0.5. Stop seasons engine before saving so its lastApplied state
 			// flushes to a clean config.
 			if (seasonScheduler != null) seasonScheduler.stop();
+			if (calendarService != null) calendarService.stop();
 
 			// #1. Save YAMLs
 			if (MainTM.serverMcVersion < MainTM.reqMcVForSleepPercentage)

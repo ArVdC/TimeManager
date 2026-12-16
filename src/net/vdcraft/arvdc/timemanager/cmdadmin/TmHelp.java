@@ -82,6 +82,8 @@ public class TmHelp extends MainTM {
 			+ " [player] " + ChatColor.GRAY + "Gives a custom CLOCK 'Pocket Watch' item that runs the /now action on right-click.";
 	private static String seasonHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_SEASON
 			+ " [status|enable|disable|preset <NAME>|year <days>|apply|list] " + ChatColor.GRAY + "Seasons engine: day and night lengths follow the time of year. 'preset' picks the climate, 'year' sets the year length in MC days, 'apply' applies the current season right away and 'list' shows the presets.";
+	private static String calendarHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_CALENDAR
+			+ " [open|list|start <event> [world]|reload] " + ChatColor.GRAY + "Calendar of the in-game date. 'open' shows the month view (players use /calendar), 'list' shows today's date and the coming events of calendar.yml, 'start' starts an event right away to try it, 'reload' re-reads calendar.yml.";
 	private static String guiHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_GUI
 			+ " " + ChatColor.GRAY + "Opens the in-game admin menu (also /" + CMD_TM + " menu, admin, panel or settings).";
 	private static String setSleepAnimationHelpMsg = ChatColor.GOLD + "/" + CMD_TM + " " + CMD_SET_SLEEPANIMATION
@@ -245,6 +247,9 @@ public class TmHelp extends MainTM {
 				break;
 			case CMD_GUI :
 				specificCmdMsg = guiHelpMsg;
+				break;
+			case CMD_CALENDAR :
+				specificCmdMsg = calendarHelpMsg;
 				break;
 			// Maybe someone could forget the 'set' part, so think of its place
 			case CMD_SET_DATE :
